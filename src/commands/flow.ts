@@ -13,6 +13,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import {
   cancelTestScenarioRun,
   exportFlowDefinition,
+  getFlow,
   getTestScenarioRun,
   listTestScenarios,
   startTestScenarioRun,
@@ -25,6 +26,65 @@ import { selectFlow, selectProject } from "../shared.ts";
 import { handleCancel } from "../utils.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const getFlowCommand = defineCommand({
+  meta: {
+    name: "get",
+    description: "Print a flow's details as JSON",
+  },
+  args: {
+    id: {
+      type: "string",
+      required: false,
+      description: "Flow ID (prompts for one when omitted)",
+    },
+    project: {
+      type: "string",
+      required: false,
+      alias: "p",
+      description: "Project ID",
+    },
+  },
+  async run({ args }) {
+    const [stray] = args._;
+    if (stray) {
+      handleCancel(`Unexpected argument: ${stray}`);
+    }
+
+    const mustSelect = !args.id;
+
+    // Picking a flow needs a terminal to read the answer from, and the prompts
+    // would otherwise end up in redirected output.
+    if (mustSelect && !(process.stdin.isTTY && process.stdout.isTTY)) {
+      handleCancel(
+        "No flow ID given: pass --id when not running in a terminal",
+      );
+    }
+
+    let flowId: string;
+
+    if (mustSelect) {
+      intro(color.inverse(" CLI "));
+
+      const projectId = args.project ?? (await selectProject());
+
+      flowId = await selectFlow(projectId);
+    } else {
+      flowId = args.id.trim();
+
+      if (!UUID.test(flowId)) {
+        handleCancel(`Not a valid flow ID: ${args.id}`);
+      }
+    }
+
+    const flow = await getFlow(flowId);
+
+    // No spinner or outro, so that with --id stdout holds only the JSON.
+    process.stdout.write(
+      JSON.stringify({ id: flowId, ...flow }, null, 2) + "\n",
+    );
+  },
+});
 
 const exportFlow = defineCommand({
   meta: {
@@ -386,6 +446,7 @@ export default defineCommand({
     description: "Flow management",
   },
   subCommands: {
+    get: getFlowCommand,
     export: exportFlow,
     ...(testScenariosEnabled ? { test: testFlow } : {}),
   },

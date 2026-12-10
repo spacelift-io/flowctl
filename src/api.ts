@@ -147,13 +147,31 @@ export async function exportFlowDefinition(
   return res.data.data as string;
 }
 
+export interface Flow {
+  name: string;
+  active: boolean;
+  eventLimit: number | null;
+  endpointUrl: string | null;
+  blocks: Record<string, { id: string }>;
+}
+
+export async function getFlow(flowId: string): Promise<Flow> {
+  const res = await apiFetch("/cli/flows/get", { flowId });
+  return res.data as Flow;
+}
+
 export interface TestScenario {
   id: string;
   name: string;
 }
 
 export type TestScenarioRunStatus =
-  "queued" | "pending" | "running" | "passed" | "failed" | "canceled";
+  | "queued"
+  | "pending"
+  | "running"
+  | "passed"
+  | "failed"
+  | "canceled";
 
 export interface TestScenarioRun {
   id: string;

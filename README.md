@@ -122,6 +122,35 @@ flowctl flow export --id 2f1b0c9e-1234-4a56-b789-0123456789ab \
   --no-ids --no-layout --no-app-schemas -f my-flow.yaml
 ```
 
+### `flowctl flow get`
+
+Print a flow's details as JSON: its `id`, `name`, whether it is `active`, its
+`eventLimit` override, its `endpointUrl` and the IDs of its `blocks`. When
+`--id` is omitted you are prompted to pick a project and then a flow.
+
+`endpointUrl` is the base URL of the flow's HTTP Endpoint blocks. A block's URL
+is `endpointUrl` followed by the block's `path` from the flow definition.
+
+As with `flow export`, `--id` is required when the command is not attached to a
+terminal. This command needs the `api` and `flows:view` scopes, from an API key
+or `flowctl auth login`.
+
+#### Options
+
+- `--id` (optional): ID of the flow (prompts for one when omitted)
+- `-p`/`--project` (optional): Project ID, to skip the project prompt
+
+#### Examples
+
+```bash
+# Pick a project and a flow interactively
+flowctl flow get
+
+# Call an HTTP Endpoint block whose path is /deploy
+BASE_URL=$(flowctl flow get --id "$FLOW_ID" | jq -r .endpointUrl)
+curl -X POST "$BASE_URL/deploy" -d '{"ref": "main"}'
+```
+
 ### `flowctl flow test`
 
 This command is in preview and only available when the
